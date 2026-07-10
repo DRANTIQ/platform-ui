@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { useScanPolling } from "../hooks/useScanPolling";
-import { PriorityFixList, TopRiskListItem } from "../components/security/PriorityFixList";
+import { TodayGuidanceCard } from "../components/security/TodayGuidanceCard";
 import { ScoreRing, SeverityBadge, SeverityPills } from "../components/security/SeverityBadge";
 import { DEFAULT_FRAMEWORK_ID } from "../lib/config";
 import {
@@ -185,7 +185,7 @@ export function ScanDetailPage() {
 
   const tabs: { id: Tab; label: string }[] = [
     { id: "overview", label: "Overview" },
-    { id: "issues", label: copy.securityFindings },
+    { id: "issues", label: copy.allOpenRisks },
     { id: "resources", label: `Resources (${assets.length})` },
     { id: "compliance", label: copy.frameworkCoverage },
     { id: "timeline", label: "Timeline" },
@@ -267,52 +267,27 @@ export function ScanDetailPage() {
 
       {tab === "overview" && (
         <div className="space-y-6">
-          <div className="flex flex-wrap items-center gap-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <ScoreRing score={scanRiskSummary?.score ?? compliance?.score ?? null} />
-            <div>
-              <p className="text-sm text-slate-500">{copy.overallSecurityScore}</p>
-              {scanRiskSummary?.cloud_resources != null && (
-                <p className="mt-1 text-sm text-slate-600">
-                  {scanRiskSummary.cloud_resources} {copy.cloudResources.toLowerCase()} ·{" "}
-                  {scanRiskSummary.resources_protected ?? 0} {copy.resourcesProtected.toLowerCase()} ·{" "}
-                  {scanRiskSummary.resources_at_risk ?? 0} {copy.resourcesAtRisk.toLowerCase()}
-                </p>
-              )}
-              <p className="mt-1 text-lg font-medium text-slate-900">
-                {scanFailed
-                  ? "Assessment incomplete"
-                  : failCount === 0
-                    ? "No open risks"
-                    : `${failCount} open risk${failCount !== 1 ? "s" : ""}`}
+          <TodayGuidanceCard
+            priorities={fixPriorities}
+            scanId={scanId!}
+            totalFindings={failCount}
+            score={scanRiskSummary?.score ?? compliance?.score ?? null}
+          />
+
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+              {copy.guidanceDetails}
+            </h2>
+            {scanRiskSummary?.cloud_resources != null && (
+              <p className="mt-2 text-sm text-slate-600">
+                {scanRiskSummary.cloud_resources} {copy.cloudResources.toLowerCase()} ·{" "}
+                {scanRiskSummary.resources_protected ?? 0} {copy.resourcesProtected.toLowerCase()} ·{" "}
+                {scanRiskSummary.resources_at_risk ?? 0} {copy.resourcesAtRisk.toLowerCase()}
               </p>
-              <div className="mt-3">
-                <SeverityPills counts={severity} />
-              </div>
+            )}
+            <div className="mt-3">
+              <SeverityPills counts={severity} />
             </div>
-          </div>
-
-          {topRisks.length > 0 && (
-            <section className="space-y-2">
-              <h2 className="font-semibold text-slate-900">{copy.topPriorities}</h2>
-              {topRisks.slice(0, 3).map((risk, i) => (
-                <TopRiskListItem key={risk.finding_id} risk={risk} scanId={scanId!} index={i + 1} />
-              ))}
-            </section>
-          )}
-
-          <section className="space-y-2">
-            <h2 className="font-semibold text-slate-900">What should I fix first?</h2>
-            <PriorityFixList
-              items={fixPriorities}
-              scanId={scanId!}
-              limit={3}
-              emptyMessage={
-                scanFailed
-                  ? "Fix the connection or permissions issue above, then run a new assessment."
-                  : "No open security issues — your latest scan looks good."
-              }
-              emptyTone={scanFailed ? "neutral" : "success"}
-            />
           </section>
         </div>
       )}

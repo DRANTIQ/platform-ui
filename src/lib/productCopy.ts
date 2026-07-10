@@ -36,6 +36,14 @@ export const copy = {
   highRisks: "High risks",
   topPriorities: "Top priorities",
 
+  today: "Today",
+  reduceRiskUpTo: (percent: number) => `Reduce up to ${percent}% of your risk`,
+  viewFullReport: "View full assessment report",
+  allOpenRisks: "All open risks",
+  guidanceDetails: "Assessment details",
+  guidanceFootnote: (fixCount: number, minutes: number, total: number) =>
+    `Top ${fixCount} of ${total} open risk${total !== 1 ? "s" : ""} · ~${minutes} min`,
+
   frameworkCoverage: "Compliance coverage",
   complianceLens: "Compliance lens",
   coverageAutomated: "Automated",

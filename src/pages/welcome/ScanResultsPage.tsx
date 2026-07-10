@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { PriorityFixList } from "../../components/security/PriorityFixList";
+import { TodayGuidanceCard } from "../../components/security/TodayGuidanceCard";
 import { useAuth } from "../../contexts/AuthContext";
 import { getScanFixPriorities, getScanRiskSummary, listIntegrations, listScans, updateOnboardingState } from "../../lib/api";
 import { accountScopeLabel } from "../../lib/integrationDisplay";
@@ -71,15 +71,18 @@ export function ScanResultsPage() {
       <p className="mt-4 text-4xl">🎉</p>
       <h1 className="mt-4 text-2xl font-bold text-slate-900">Congratulations!</h1>
       <p className="mt-2 text-slate-600">
-        {count > 0
-          ? `We found ${count} security issue${count !== 1 ? "s" : ""} in your ${envLabel}.`
-          : `Your first assessment completed with no critical or high-severity risks in your ${envLabel}.`}
+        Your first {envLabel} assessment is complete. Here is what to do next.
       </p>
 
-      {priorities.length > 0 && scanId && (
-        <div className="mt-8 space-y-3">
-          <h2 className="text-lg font-semibold text-slate-900">Top priorities</h2>
-          <PriorityFixList items={priorities} scanId={scanId} limit={3} />
+      {scanId && (
+        <div className="mt-8">
+          <TodayGuidanceCard
+            priorities={priorities}
+            scanId={scanId}
+            totalFindings={count}
+            score={summary?.score ?? null}
+            reportHref={`/scans/${scanId}`}
+          />
         </div>
       )}
 

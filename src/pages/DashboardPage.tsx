@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { useEnvironmentScope } from "../contexts/EnvironmentScopeContext";
-import { PriorityFixList, TopRiskListItem } from "../components/security/PriorityFixList";
-import { ScoreRing } from "../components/security/SeverityBadge";
+import { PriorityFixList } from "../components/security/PriorityFixList";
+import { TodayGuidanceCard } from "../components/security/TodayGuidanceCard";
 import { EnvironmentScopeSelect } from "../components/layout/EnvironmentScopeSelect";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { listAssets, listScans } from "../lib/api";
@@ -16,8 +16,8 @@ import {
 } from "../lib/integrationDisplay";
 import { loadScanExperience } from "../lib/scanExperience";
 import { copy } from "../lib/productCopy";
-import { environmentHealthLabel, scoreDisplay } from "../lib/riskScore";
-import type { FixPriorityItem, Scan, ScanRiskSummary, TopRiskItem } from "../types/platform";
+import { scoreDisplay } from "../lib/riskScore";
+import type { FixPriorityItem, Scan, ScanRiskSummary } from "../types/platform";
 
 export function DashboardPage() {
   const { isSingleAccount } = useEnvironmentScope();
@@ -296,12 +296,7 @@ function SingleAccountDashboard() {
   }
 
   const riskCount = riskSummary?.total_findings ?? 0;
-  const immediateAction =
-    priorities.length > 0 ? Math.min(priorities.length, 3) : riskSummary?.critical ?? 0;
-  const topRisks: TopRiskItem[] = riskSummary?.top_risks ?? [];
   const score = riskSummary?.score ?? null;
-  const health = environmentHealthLabel(score);
-  const scoreText = score != null ? scoreDisplay(score) : null;
   const cloudResources = riskSummary?.cloud_resources ?? resourceCount;
   const resourcesAtRisk = riskSummary?.resources_at_risk ?? 0;
   const resourcesProtected =
@@ -310,13 +305,7 @@ function SingleAccountDashboard() {
     cloudResources > 0
       ? `${resourcesProtected} ${copy.resourcesProtected.toLowerCase()} · ${resourcesAtRisk} ${copy.resourcesAtRisk.toLowerCase()}`
       : undefined;
-
-  const heroBorder =
-    health === "Healthy"
-      ? "border-emerald-200 from-emerald-50"
-      : health === "Needs review"
-        ? "border-amber-200 from-amber-50"
-        : "border-red-200 from-red-50";
+  const scoreText = score != null ? scoreDisplay(score) : null;
 
   return (
     <div className="space-y-8">
@@ -325,65 +314,43 @@ function SingleAccountDashboard() {
           <p className="text-sm font-medium uppercase tracking-wide text-slate-500">
             {scopeDisplayLabel(scope, integrations)}
           </p>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900">{health}</h1>
+          <h1 className="mt-1 text-2xl font-bold text-slate-900">{copy.yourEnvironment}</h1>
+          {provider && accountId && (
+            <p className="mt-1 text-sm text-slate-500">
+              {providerBadgeLabel(provider)} · <span className="font-mono">{accountId}</span>
+            </p>
+          )}
         </div>
         <EnvironmentScopeSelect />
       </div>
 
-      <section className={`rounded-2xl border bg-gradient-to-br to-white p-6 shadow-sm ${heroBorder}`}>
-        <div className="flex flex-wrap items-start justify-between gap-6">
-          <div className="max-w-2xl">
-            <p className="text-sm font-medium uppercase tracking-wide text-slate-500">
-              {copy.yourEnvironment}
-              {provider && (
-                <span className="ml-2 rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold normal-case text-slate-700">
-                  {providerBadgeLabel(provider)}
-                </span>
-              )}
-            </p>
-            <p className="mt-2 text-slate-600">
-              {riskCount === 0
-                ? "No open risks on the latest assessment for this account."
-                : `${riskCount} open risk${riskCount !== 1 ? "s" : ""} on the latest assessment.`}
-            </p>
-          </div>
-          <div className="flex flex-col items-center gap-2">
-            <ScoreRing score={score} />
-            <p className="text-xs font-medium text-slate-500">{copy.overallSecurityScore}</p>
-          </div>
+      <TodayGuidanceCard
+        priorities={priorities}
+        scanId={latestScanId}
+        totalFindings={riskCount}
+        score={score}
+        reportHref={`/scans/${latestScanId}`}
+      />
+
+      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+          {copy.guidanceDetails}
+        </h2>
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          <StatCard label={copy.cloudResources} value={String(cloudResources)} subtitle={resourceSubtitle} />
+          <StatCard label={copy.openRisks} value={String(riskCount)} alert={riskCount > 0} />
+          <StatCard
+            label={copy.securityScore}
+            value={scoreText ? scoreText.value : "—"}
+            subtitle={scoreText?.label}
+          />
         </div>
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-4">
-        <StatCard label={copy.cloudResources} value={String(cloudResources)} subtitle={resourceSubtitle} />
-        <StatCard label={copy.openRisks} value={String(riskCount)} alert={riskCount > 0} />
-        <StatCard
-          label={copy.immediateAction}
-          value={String(immediateAction)}
-          alert={immediateAction > 0}
-        />
-        <StatCard
-          label={copy.securityScore}
-          value={scoreText ? scoreText.value : "—"}
-          subtitle={scoreText?.label}
-        />
-      </div>
-
-      {topRisks.length > 0 && (
+      {priorities.length > 3 && (
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-slate-900">{copy.topPriorities}</h2>
-          <div className="space-y-2">
-            {topRisks.slice(0, 5).map((risk, i) => (
-              <TopRiskListItem key={risk.finding_id} risk={risk} scanId={latestScanId} index={i + 1} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {priorities.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-slate-900">{copy.immediateAction}</h2>
-          <PriorityFixList items={priorities} scanId={latestScanId} limit={3} />
+          <h2 className="text-lg font-semibold text-slate-900">{copy.allOpenRisks}</h2>
+          <PriorityFixList items={priorities} scanId={latestScanId} limit={10} />
         </section>
       )}
 

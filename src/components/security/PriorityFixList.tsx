@@ -15,12 +15,16 @@ export function PriorityFixList({
   limit = 5,
   emptyMessage = "No open security issues — your latest scan looks good.",
   emptyTone = "success",
+  showRank = true,
+  compact = false,
 }: {
   items: FixPriorityItem[];
   scanId: string;
   limit?: number;
   emptyMessage?: string;
   emptyTone?: "success" | "neutral";
+  showRank?: boolean;
+  compact?: boolean;
 }) {
   if (items.length === 0) {
     return (
@@ -37,19 +41,27 @@ export function PriorityFixList({
   }
 
   return (
-    <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div
+      className={`divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white shadow-sm ${
+        compact ? "border-0 bg-transparent shadow-none" : ""
+      }`}
+    >
       {items.slice(0, limit).map((item) => (
         <div
           key={item.finding_id}
-          className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
+          className={`flex flex-wrap items-center justify-between gap-3 ${
+            compact ? "px-0 py-3 first:pt-0" : "px-5 py-4"
+          }`}
         >
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-              Priority {item.rank}
-            </p>
+            {showRank && (
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
+                Priority {item.rank}
+              </p>
+            )}
             <Link
               to={`/scans/${scanId}/findings/${item.finding_id}`}
-              className="mt-0.5 block font-medium text-slate-900 hover:text-indigo-600"
+              className={`${showRank ? "mt-0.5" : ""} block font-medium text-slate-900 hover:text-indigo-600`}
             >
               {item.display_title}
             </Link>
@@ -58,10 +70,10 @@ export function PriorityFixList({
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-3">
-            {item.risk_score != null && item.risk_score > 0 && (
+            {!compact && item.risk_score != null && item.risk_score > 0 && (
               <RiskScoreBadge score={item.risk_score} />
             )}
-            <SeverityBadge severity={item.severity} />
+            {!compact && <SeverityBadge severity={item.severity} />}
             <span className="text-sm text-slate-500">
               {item.estimated_fix_minutes ?? "—"} min
             </span>
